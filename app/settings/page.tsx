@@ -9,7 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { User, Shield, Database, LayoutGrid, ShieldCheck, KeyRound } from "lucide-react";
+import { User, Shield, Database, LayoutGrid, ShieldCheck, KeyRound, Sparkles } from "lucide-react";
+import { useWhatsNewToggle } from "@/components/whats-new/WhatsNewTour";
 import { useAccess } from "@/components/auth/AccessProvider";
 import { RoleBadge } from "@/components/auth/LoginScreen";
 import { updateUser, logAudit } from "@/lib/access/repo";
@@ -23,6 +24,7 @@ export default function SettingsPage() {
   const [hidden, setHidden] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [db, setDb] = useState<{ ok: boolean; message: string } | null>(null);
+  const whatsNew = useWhatsNewToggle();
 
   useEffect(() => {
     if (!me) return;
@@ -193,6 +195,35 @@ export default function SettingsPage() {
           )}
         </CardContent>
       </Card>
+
+      {whatsNew.available && (
+        <Card className="border-none shadow-sm">
+          <CardHeader>
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-secondary">
+                <Sparkles className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <CardTitle className="text-lg font-bold text-foreground">What&apos;s new walkthrough</CardTitle>
+                <CardDescription>The guided tour of APD Programs and its &quot;What&apos;s new&quot; button. Saved for this browser.</CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg bg-gray-50 border border-gray-100">
+              <Label htmlFor="whats-new-toggle" className="text-sm font-medium">
+                Show the walkthrough
+              </Label>
+              <div className="flex items-center gap-3">
+                <Button variant="outline" size="sm" onClick={whatsNew.restart}>
+                  Start from the beginning
+                </Button>
+                <Switch id="whats-new-toggle" checked={whatsNew.enabled} onCheckedChange={whatsNew.setEnabled} />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <Card className="border-none shadow-sm">
         <CardHeader>

@@ -42,7 +42,6 @@ export type ModuleKey =
   | "apd_projects"
   | "apd_dashboard"
   | "apd_templates"
-  | "apd_pricing"
   | "trash";
 
 export type GroupKey = "overview" | "crm" | "work" | "programs" | "finance" | "innovation" | "portals";
@@ -99,7 +98,6 @@ export const MODULES: ModuleDef[] = [
   { key: "apd_projects", label: "APD Projects", group: "programs", path: "/apd", description: "APD project workspaces: phases, deliverables, team, logs, evidence, meetings, weekly reports and AI drafts", actions: CRUD, scopeable: true },
   { key: "apd_dashboard", label: "APD Dashboard", group: "programs", path: "/apd/dashboard", description: "Weekly view, milestones, workload and health across APD projects", actions: ["view"], scopeable: true },
   { key: "apd_templates", label: "APD Templates", group: "programs", path: "/apd/templates", description: "Reusable project templates for future APD projects in any state", actions: CRUD, scopeable: false },
-  { key: "apd_pricing", label: "APD Pricing & Payments", group: "programs", path: "/apd/pricing", description: "Rates, payment terms, milestone payments and pricing notes for APD projects", actions: CRUD, scopeable: true, sensitive: true },
 
   { key: "finance_dashboard", label: "Finance Dashboard", group: "finance", path: "/finance", description: "Revenue, AR, expenses and net profit at a glance", actions: ["view"], scopeable: true, sensitive: true },
   { key: "finance_tracker", label: "Finance Tracker", group: "finance", path: "/finance/tracker", description: "Placements, rates, hours, budgets, custom fields, forecasts and advice", actions: CRUD, scopeable: true, sensitive: true },
@@ -139,7 +137,6 @@ export type RouteRequirement =
 const PREFIXES: { prefix: string; module: ModuleKey }[] = [
   { prefix: "/apd/dashboard", module: "apd_dashboard" },
   { prefix: "/apd/templates", module: "apd_templates" },
-  { prefix: "/apd/pricing", module: "apd_pricing" },
   { prefix: "/apd", module: "apd_projects" },
   { prefix: "/finance/tracker", module: "finance_tracker" },
   { prefix: "/finance/invoices", module: "invoices" },

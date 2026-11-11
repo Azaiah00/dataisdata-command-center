@@ -54,11 +54,8 @@ import {
   Landmark,
   BookOpen,
   Trash2,
-  FileStack,
-  LayoutTemplate,
-  Wallet,
-  Activity,
   SlidersHorizontal,
+  Sparkles,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAccess } from "@/components/auth/AccessProvider";
@@ -69,6 +66,7 @@ import type { ModuleKey } from "@/lib/access/modules";
 import { ROLE_LABELS } from "@/lib/access/types";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { Icon3D } from "@/components/ui/icon-3d";
+import { useWhatsNewToggle } from "@/components/whats-new/WhatsNewTour";
 
 type SearchItem = {
   id: string;
@@ -92,13 +90,6 @@ const workItems: NavItem[] = [
   { path: "/engagements", label: "Engagements", icon: Briefcase, module: "engagements" },
   { path: "/activities", label: "Activities", icon: Calendar, module: "activities" },
   { path: "/pipeline", label: "Pipeline", icon: TrendingUp, module: "pipeline" },
-];
-
-const apdItems: NavItem[] = [
-  { path: "/apd", label: "APD Projects", icon: FileStack, module: "apd_projects" },
-  { path: "/apd/dashboard", label: "APD Dashboard", icon: Activity, module: "apd_dashboard" },
-  { path: "/apd/templates", label: "APD Templates", icon: LayoutTemplate, module: "apd_templates" },
-  { path: "/apd/pricing", label: "APD Pricing & Payments", icon: Wallet, module: "apd_pricing" },
 ];
 
 const financeItems: NavItem[] = [
@@ -136,7 +127,6 @@ const portalItems: NavItem[] = [
 const SECTIONS: { label: string; items: NavItem[]; prefixes: string[] }[] = [
   { label: "CRM", items: crmItems, prefixes: ["/accounts", "/contacts", "/partners", "/contractors"] },
   { label: "Work", items: workItems, prefixes: ["/engagements", "/activities", "/pipeline"] },
-  { label: "APD Programs", items: apdItems, prefixes: ["/apd"] },
   { label: "Finance", items: financeItems, prefixes: ["/finance"] },
   { label: "Innovation", items: innovationItems, prefixes: ["/innovation"] },
   { label: "Insights", items: insightItems, prefixes: ["/reports", "/documents", "/glossary", "/trash"] },
@@ -146,7 +136,6 @@ const SECTIONS: { label: string; items: NavItem[]; prefixes: string[] }[] = [
 function isActivePath(pathname: string | null, path: string) {
   if (!pathname) return false;
   if (path === "/finance" || path === "/innovation") return pathname === path;
-  if (path === "/apd") return pathname === "/apd" || /^\/apd\/(?!dashboard|templates|pricing)[^/]+/.test(pathname);
   return pathname === path || pathname.startsWith(path + "/");
 }
 
@@ -179,6 +168,7 @@ export function Header() {
   const { user, realUser, canSee, can, isAdmin, isRealAdmin, isPreviewing, users, startPreview, stopPreview, signOut, authMode } =
     useAccess();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const whatsNew = useWhatsNewToggle();
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SearchItem[]>([]);
@@ -448,6 +438,19 @@ export function Header() {
                     <Settings className="w-4 h-4 mr-2" /> Profile & My View
                   </Link>
                 </DropdownMenuItem>
+                {whatsNew.available && (
+                  <DropdownMenuItem
+                    onSelect={(e) => {
+                      e.preventDefault();
+                      whatsNew.setEnabled(!whatsNew.enabled);
+                    }}
+                  >
+                    <Sparkles className="w-4 h-4 mr-2" /> What&apos;s new tour
+                    <span className={cn("ml-auto rounded-full px-2 py-0.5 text-[10px] font-bold", whatsNew.enabled ? "bg-secondary text-primary" : "bg-muted text-muted-foreground")}>
+                      {whatsNew.enabled ? "On" : "Off"}
+                    </span>
+                  </DropdownMenuItem>
+                )}
                 {isAdmin && (
                   <DropdownMenuItem asChild>
                     <Link href="/admin/users" className="flex items-center">

@@ -21,7 +21,7 @@ export default function ApdProjectsPage() {
   const [status, setStatus] = useState("");
 
   useEffect(() => {
-    loadPortfolio(false)
+    loadPortfolio()
       .then(setData)
       .catch((e) => setError(apdError(e)));
   }, []);

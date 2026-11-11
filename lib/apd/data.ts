@@ -22,7 +22,6 @@ export const TABLES = {
   meeting: "apd_meetings",
   evidence: "apd_evidence",
   report: "apd_reports",
-  pricing: "apd_pricing_notes",
   ai: "apd_ai_runs",
   activity: "apd_activity",
   template: "apd_templates",
@@ -75,7 +74,7 @@ export async function insertRows(table: TableKey, rows: Row[]) {
 }
 
 export async function updateRow(table: TableKey, id: string, patch: Row) {
-  const withStamp = ["project", "deliverable", "item", "meeting", "evidence", "report", "pricing", "template"].includes(table)
+  const withStamp = ["project", "deliverable", "item", "meeting", "evidence", "report", "template"].includes(table)
     ? { ...clean(patch), updated_at: new Date().toISOString() }
     : clean(patch);
   const { error } = await supabase.from(TABLES[table]).update(withStamp).eq("id", id);
@@ -105,7 +104,7 @@ export async function logApd(projectId: string | null, message: string, actor: s
 export async function loadBundle(projectId: string): Promise<ProjectBundle | null> {
   const by = (t: string, order = "created_at", asc = true) =>
     supabase.from(t).select("*").eq("project_id", projectId).order(order, { ascending: asc });
-  const [p, kd, ph, dl, tm, it, mt, ev, rp, pr, ai, ac] = await Promise.all([
+  const [p, kd, ph, dl, tm, it, mt, ev, rp, ai, ac] = await Promise.all([
     supabase.from("apd_projects").select("*").eq("id", projectId).maybeSingle(),
     by("apd_key_dates", "sort_order"),
     by("apd_phases", "sort_order"),
@@ -115,7 +114,6 @@ export async function loadBundle(projectId: string): Promise<ProjectBundle | nul
     by("apd_meetings", "meeting_date", false),
     by("apd_evidence", "created_at"),
     by("apd_reports", "created_at", false),
-    by("apd_pricing_notes", "created_at", false),
     by("apd_ai_runs", "created_at", false),
     supabase.from("apd_activity").select("*").eq("project_id", projectId).order("created_at", { ascending: false }).limit(60),
   ]);
@@ -132,24 +130,21 @@ export async function loadBundle(projectId: string): Promise<ProjectBundle | nul
     meetings: list(mt),
     evidence: list(ev),
     reports: list(rp),
-    // Pricing is a sensitive section: an error (no access) just means an empty list.
-    pricing: list(pr),
     aiRuns: list(ai),
     activity: list(ac),
   };
 }
 
 /** Lightweight cross-project load for the dashboard and the projects list. */
-export async function loadPortfolio(includePricing: boolean) {
+export async function loadPortfolio() {
   const sel = (t: string) => supabase.from(t).select("*");
-  const [p, kd, dl, it, ev, tm, pr] = await Promise.all([
+  const [p, kd, dl, it, ev, tm] = await Promise.all([
     supabase.from("apd_projects").select("*").order("created_at", { ascending: false }),
     sel("apd_key_dates"),
     sel("apd_deliverables"),
     sel("apd_items"),
     sel("apd_evidence"),
     sel("apd_team"),
-    includePricing ? sel("apd_pricing_notes") : Promise.resolve({ data: [], error: null }),
   ]);
   if (p.error) throw new Error(apdError(p.error));
   const projects = (p.data as ApdProject[]) || [];
@@ -163,7 +158,6 @@ export async function loadPortfolio(includePricing: boolean) {
     items: keep<import("./types").ApdItem>(it),
     evidence: keep<import("./types").ApdEvidence>(ev),
     team: keep<import("./types").ApdTeamMember>(tm),
-    pricing: keep<import("./types").ApdPricingNote>(pr),
   };
 }
 export type Portfolio = Awaited<ReturnType<typeof loadPortfolio>>;

@@ -17,7 +17,6 @@ import { LogsTab } from "@/components/apd/workspace/LogsTab";
 import { MeetingsTab } from "@/components/apd/workspace/MeetingsTab";
 import { EvidenceTab } from "@/components/apd/workspace/EvidenceTab";
 import { ReportsTab } from "@/components/apd/workspace/ReportsTab";
-import { PricingTab } from "@/components/apd/workspace/PricingTab";
 import { AiHistoryTab } from "@/components/apd/workspace/AiHistoryTab";
 import { supabase } from "@/lib/supabase";
 import { apdError, deleteRow, insertRow, loadBundle, logApd, parse, updateRow } from "@/lib/apd/data";
@@ -60,12 +59,7 @@ export default function ApdProjectPage() {
     supabase.from("engagements").select("id, name").order("name").then(({ data }) => setEngagements(((data as { id: string; name: string }[]) || []).map((a) => ({ value: a.id, label: a.name }))));
   }, [id]);
 
-  const canPricing = useMemo(
-    () => ({ view: can("apd_pricing", "view"), create: can("apd_pricing", "create"), edit: can("apd_pricing", "edit"), delete: can("apd_pricing", "delete") }),
-    [can]
-  );
-
-  const tabs = useMemo(() => s.tabs.filter((t) => !t.hidden && (t.key !== "pricing" || canPricing.view)), [s.tabs, canPricing.view]);
+  const tabs = useMemo(() => s.tabs.filter((t) => !t.hidden), [s.tabs]);
   const active = (tabs.find((t) => t.key === tab) || tabs[0])?.key as TabKey | undefined;
 
   const openTab = useCallback(
@@ -100,7 +94,6 @@ export default function ApdProjectPage() {
     canCreate: can("apd_projects", "create") || can("apd_projects", "edit"),
     canEdit: can("apd_projects", "edit"),
     canDelete: can("apd_projects", "delete"),
-    canPricing,
     people,
     openTab,
     refs: {
@@ -168,9 +161,16 @@ export default function ApdProjectPage() {
   return (
     <div className="space-y-6">
       <ApdNav />
-      <Link href="/apd" className="inline-flex items-center gap-1 text-sm font-semibold text-primary print:hidden">
-        <ArrowLeft className="h-4 w-4" /> APD Projects
-      </Link>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 print:hidden">
+        {p.engagement_id && (
+          <Link href={`/engagements/${p.engagement_id}`} className="inline-flex items-center gap-1 text-sm font-semibold text-primary">
+            <ArrowLeft className="h-4 w-4" /> Engagement{engagements.find((e) => e.value === p.engagement_id) ? `: ${engagements.find((e) => e.value === p.engagement_id)!.label}` : ""}
+          </Link>
+        )}
+        <Link href="/apd" className="inline-flex items-center gap-1 text-sm font-semibold text-primary">
+          {!p.engagement_id && <ArrowLeft className="h-4 w-4" />} All APD projects
+        </Link>
+      </div>
       <header className="rounded-3xl bg-white p-5 shadow-md sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
@@ -244,7 +244,6 @@ export default function ApdProjectPage() {
       {active === "meetings" && <MeetingsTab ctx={ctx} />}
       {active === "evidence" && <EvidenceTab ctx={ctx} />}
       {active === "reports" && <ReportsTab ctx={ctx} />}
-      {active === "pricing" && canPricing.view && <PricingTab ctx={ctx} />}
       {active === "ai" && <AiHistoryTab ctx={ctx} />}
 
       <RecordDialog

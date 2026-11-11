@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { AlertTriangle, ClipboardList, DatabaseZap, LayoutDashboard, Layers, Settings2, Sparkles, Wallet } from "lucide-react";
+import { AlertTriangle, ClipboardList, DatabaseZap, LayoutDashboard, Layers, Settings2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAccess } from "@/components/auth/AccessProvider";
 import { apdSchemaReady, MIGRATION_FILE } from "@/lib/apd/data";
@@ -66,7 +66,6 @@ const NAV = [
   { href: "/apd", label: "Projects", icon: ClipboardList, module: "apd_projects" as const, exact: true },
   { href: "/apd/dashboard", label: "Dashboard", icon: LayoutDashboard, module: "apd_dashboard" as const },
   { href: "/apd/templates", label: "Templates", icon: Layers, module: "apd_templates" as const },
-  { href: "/apd/pricing", label: "Pricing & payments", icon: Wallet, module: "apd_pricing" as const },
 ];
 
 /** Sub-navigation shared by every APD page. */
@@ -74,7 +73,7 @@ export function ApdNav() {
   const pathname = usePathname() || "";
   const { canSee, isAdmin } = useAccess();
   const items = NAV.filter((n) => canSee(n.module));
-  const active = (href: string, exact?: boolean) => (exact ? pathname === href || /^\/apd\/(?!dashboard|templates|pricing)[^/]+/.test(pathname) : pathname.startsWith(href));
+  const active = (href: string, exact?: boolean) => (exact ? pathname === href || /^\/apd\/(?!dashboard|templates)[^/]+/.test(pathname) : pathname.startsWith(href));
   return (
     <nav data-tour="apd-nav" className="flex flex-wrap items-center gap-1.5 print:hidden" aria-label="APD Programs">
       {items.map((n) => (

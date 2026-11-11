@@ -28,8 +28,6 @@ const USED_IN: Record<ListKey, [string, string][]> = {
   team_role: [["apd_team", "role"]],
   key_date_kind: [["apd_key_dates", "kind"]],
   key_date_status: [["apd_key_dates", "status"]],
-  pricing_kind: [["apd_pricing_notes", "kind"]],
-  pricing_status: [["apd_pricing_notes", "status"]],
 };
 
 type Row = Choice & { _id: string; _orig: string | null };

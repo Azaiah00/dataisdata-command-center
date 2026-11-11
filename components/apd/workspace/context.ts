@@ -12,7 +12,6 @@ export interface WorkspaceCtx {
   canCreate: boolean;
   canEdit: boolean;
   canDelete: boolean;
-  canPricing: { view: boolean; create: boolean; edit: boolean; delete: boolean };
   people: string[];
   refs: RefOptions;
   openTab: (key: string) => void;

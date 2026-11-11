@@ -4,13 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { addDays, format, parseISO } from "date-fns";
-import { AlertOctagon, BadgeCheck, CalendarClock, CalendarRange, CheckCircle2, ClipboardList, Eye, EyeOff, FileWarning, LayoutGrid, ShieldQuestion, Wallet } from "lucide-react";
+import { AlertOctagon, BadgeCheck, CalendarClock, CalendarRange, CheckCircle2, ClipboardList, Eye, EyeOff, FileWarning, LayoutGrid, ShieldQuestion } from "lucide-react";
 import { useAccess } from "@/components/auth/AccessProvider";
 import { Button } from "@/components/ui/button";
 import { PageTitle, Stat } from "@/components/innovation/ui";
 import { ApdNav, ApdSetupNotice, Card, ChoiceBadge, EmptyNote, HealthBadge, Spinner, TONE_DOT, inputClass, useActor } from "@/components/apd/ui";
 import { SortableList } from "@/components/apd/SortableList";
-import { apdError, daysUntil, fmtDate, isOverdue, iso, loadPortfolio, money, today, type Portfolio } from "@/lib/apd/data";
+import { apdError, daysUntil, fmtDate, isOverdue, iso, loadPortfolio, today, type Portfolio } from "@/lib/apd/data";
 import { choices, isDone, kindOf, saveApdSection, useApdSettings } from "@/lib/apd/settings";
 import { computeHealth } from "@/lib/apd/health";
 import type { LayoutEntry, WidgetKey } from "@/lib/apd/types";
@@ -19,8 +19,7 @@ import { cn } from "@/lib/utils";
 export default function ApdDashboardPage() {
   const s = useApdSettings();
   const actor = useActor();
-  const { canSee, isAdmin } = useAccess();
-  const showPricing = canSee("apd_pricing");
+  const { isAdmin } = useAccess();
   const [data, setData] = useState<Portfolio | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [projectId, setProjectId] = useState("");
@@ -28,10 +27,15 @@ export default function ApdDashboardPage() {
   const [layout, setLayout] = useState<LayoutEntry<WidgetKey>[] | null>(null);
 
   useEffect(() => {
-    loadPortfolio(showPricing)
-      .then(setData)
+    loadPortfolio()
+      .then((d) => {
+        setData(d);
+        // Opened from an engagement's APD Programs card: start filtered to that project.
+        const fromUrl = new URLSearchParams(window.location.search).get("project");
+        if (fromUrl && d.projects.some((p) => p.id === fromUrl)) setProjectId(fromUrl);
+      })
       .catch((e) => setError(apdError(e)));
-  }, [showPricing]);
+  }, []);
 
   const widgets = layout || s.widgets;
 
@@ -43,7 +47,6 @@ export default function ApdDashboardPage() {
     const items = pick(data.items);
     const evidence = pick(data.evidence);
     const keyDates = pick(data.keyDates);
-    const pricing = pick(data.pricing);
     const t = today();
     const in7 = iso(addDays(new Date(), 7));
     const ago7 = iso(addDays(new Date(), -7));
@@ -105,7 +108,6 @@ export default function ApdDashboardPage() {
       approvals: items.filter((i) => i.kind === "approval" && !iDone(i.status)),
       decisions: items.filter((i) => i.kind === "decision" && (i.decision_date || i.created_at).slice(0, 10) >= iso(addDays(new Date(), -14))),
       evidence,
-      pricing,
     };
   }, [data, projectId, s]);
 
@@ -393,41 +395,12 @@ export default function ApdDashboardPage() {
             )}
           </Card>
         );
-      case "pricing": {
-        if (!showPricing) return null;
-        const st = choices(s, "pricing_status").map((c) => ({ c, total: v.pricing.filter((n) => n.status === c.value).reduce((t, n) => t + (Number(n.amount) || 0), 0) }));
-        const upcoming = v.pricing.filter((n) => n.due_date && n.due_date >= today() && !isDone(s, "pricing_status", n.status)).sort((a, c) => (a.due_date || "").localeCompare(c.due_date || "")).slice(0, 6);
-        return (
-          <Card title={<span className="flex items-center gap-1.5"><Wallet className="h-4 w-4" /> Pricing & payments</span>} subtitle="Sums of the amounts entered in pricing notes." action={<Link href="/apd/pricing" className="text-sm font-semibold text-primary">Open</Link>}>
-            <div className="grid gap-2 sm:grid-cols-5">
-              {st.map(({ c, total }) => (
-                <div key={c.value} className="rounded-2xl bg-muted/60 p-3">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{c.value}</p>
-                  <p className="font-bold">{money(total)}</p>
-                </div>
-              ))}
-            </div>
-            {upcoming.length > 0 && (
-              <ul className="mt-3 space-y-1 text-sm">
-                {upcoming.map((n) => (
-                  <li key={n.id} className="flex justify-between gap-2">
-                    <span>
-                      {fmtDate(n.due_date, "MMM d")} — {n.title} <P id={n.project_id} />
-                    </span>
-                    <span className="font-semibold">{n.amount !== null ? money(n.amount) : "—"}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-        );
-      }
     }
   };
 
   // Lay out widgets: full-width ones on their own row, small ones paired.
   const half: WidgetKey[] = ["workload", "blockers", "evidence", "decisions"];
-  const visible = widgets.filter((w) => !w.hidden && (w.key !== "pricing" || showPricing));
+  const visible = widgets.filter((w) => !w.hidden);
   const rows: WidgetKey[][] = [];
   visible.forEach((w) => {
     const last = rows[rows.length - 1];

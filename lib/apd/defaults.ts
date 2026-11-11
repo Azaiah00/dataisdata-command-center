@@ -40,8 +40,6 @@ export const LIST_LABELS: Record<ListKey, { label: string; help: string }> = {
   team_role: { label: "Team role", help: "Roles people play on a project." },
   key_date_kind: { label: "Key date type", help: "What a key date is." },
   key_date_status: { label: "Key date status", help: "Whether a date is planned, confirmed or done." },
-  pricing_kind: { label: "Pricing note type", help: "Kinds of payment / pricing notes." },
-  pricing_status: { label: "Pricing note status", help: "Where a payment or pricing item stands." },
 };
 
 export const DEFAULT_LISTS: Record<ListKey, Choice[]> = {
@@ -101,8 +99,6 @@ export const DEFAULT_LISTS: Record<ListKey, Choice[]> = {
   ],
   key_date_kind: [c("Milestone", "teal"), c("Deadline", "red"), c("Submission", "violet"), c("Approval", "green"), c("Meeting", "blue")],
   key_date_status: [c("Planned", "blue"), c("Confirmed", "teal"), c("Done", "green", true), c("Missed", "red"), c("Moved", "amber")],
-  pricing_kind: [c("Rate", "teal"), c("Milestone payment", "violet"), c("Invoice", "blue"), c("Payment terms", "gray"), c("Estimate", "amber"), c("Note", "gray")],
-  pricing_status: [c("Proposed", "gray"), c("Agreed", "teal"), c("Invoiced", "blue"), c("Paid", "green", true), c("Overdue", "red")],
 };
 
 const k = (key: string, label: string, singular: string, tone: KindDef["tone"], fields: ItemFieldKey[], description: string): KindDef => ({
@@ -133,7 +129,6 @@ export const DEFAULT_TABS: LayoutEntry<TabKey>[] = [
   { key: "meetings", label: "Meetings" },
   { key: "team", label: "Team" },
   { key: "reports", label: "Weekly reports" },
-  { key: "pricing", label: "Pricing & payments" },
   { key: "ai", label: "AI history" },
 ];
 
@@ -146,7 +141,6 @@ export const DEFAULT_WIDGETS: LayoutEntry<WidgetKey>[] = [
   { key: "blockers", label: "Open blockers" },
   { key: "evidence", label: "Verified vs unknown" },
   { key: "decisions", label: "Recent decisions" },
-  { key: "pricing", label: "Pricing & payments" },
 ];
 
 export const DEFAULT_HEALTH: HealthSettings = {
@@ -410,14 +404,6 @@ export const CORE_FIELDS: Record<Entity, FieldSpec[]> = {
     { key: "capacity_hours", label: "Hours / week on project", type: "number" },
     { key: "responsibility", label: "Responsibilities", type: "textarea", wide: true },
   ],
-  pricing: [
-    { key: "title", label: "Title", type: "text", required: true, wide: true },
-    { key: "kind", label: "Type", type: "select", list: "pricing_kind" },
-    { key: "status", label: "Status", type: "select", list: "pricing_status" },
-    { key: "amount", label: "Amount", type: "currency" },
-    { key: "due_date", label: "Due / effective date", type: "date" },
-    { key: "notes", label: "Notes", type: "textarea", wide: true },
-  ],
   key_date: [
     { key: "label", label: "What", type: "text", required: true, wide: true },
     { key: "date", label: "Date", type: "date" },
@@ -434,6 +420,5 @@ export const ENTITY_LABELS: Record<Entity, string> = {
   meeting: "Meetings",
   evidence: "Evidence log",
   team: "Team members",
-  pricing: "Pricing & payment notes",
   key_date: "Key dates",
 };

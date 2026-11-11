@@ -28,11 +28,9 @@ export type ListKey =
   | "meeting_type"
   | "team_role"
   | "key_date_kind"
-  | "key_date_status"
-  | "pricing_kind"
-  | "pricing_status";
+  | "key_date_status";
 
-export type Entity = "project" | "deliverable" | "item" | "meeting" | "evidence" | "team" | "pricing" | "key_date";
+export type Entity = "project" | "deliverable" | "item" | "meeting" | "evidence" | "team" | "key_date";
 
 export type FieldType = "text" | "textarea" | "number" | "currency" | "date" | "select" | "checkbox" | "url" | "person" | "ref";
 
@@ -96,8 +94,8 @@ export interface KindDef {
   builtIn?: boolean;
 }
 
-export type TabKey = "overview" | "plan" | "team" | "logs" | "meetings" | "evidence" | "reports" | "pricing" | "ai";
-export type WidgetKey = "kpis" | "health" | "due" | "milestones" | "workload" | "blockers" | "evidence" | "decisions" | "pricing";
+export type TabKey = "overview" | "plan" | "team" | "logs" | "meetings" | "evidence" | "reports" | "ai";
+export type WidgetKey = "kpis" | "health" | "due" | "milestones" | "workload" | "blockers" | "evidence" | "decisions";
 
 export interface LayoutEntry<K extends string> {
   key: K;
@@ -372,19 +370,6 @@ export interface ApdReport {
   created_at: string;
 }
 
-export interface ApdPricingNote {
-  id: string;
-  project_id: string;
-  kind: string | null;
-  title: string;
-  amount: number | null;
-  due_date: string | null;
-  status: string | null;
-  notes: string | null;
-  custom: Custom;
-  created_at: string;
-}
-
 export interface ApdAiRun {
   id: string;
   project_id: string | null;
@@ -420,7 +405,6 @@ export interface ProjectBundle {
   meetings: ApdMeeting[];
   evidence: ApdEvidence[];
   reports: ApdReport[];
-  pricing: ApdPricingNote[];
   aiRuns: ApdAiRun[];
   activity: ApdActivity[];
 }

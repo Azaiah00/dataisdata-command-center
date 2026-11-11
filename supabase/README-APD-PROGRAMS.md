@@ -11,8 +11,7 @@ Supabase Dashboard → **SQL Editor** → New query → paste **`2026-11-apd-pro
 - Only creates new `apd_*` tables. Nothing existing is updated, deleted or renamed.
 - Safe to run more than once. The last result grid should show `true` for all 14 tables.
 - Works in both sign-in phases: demo (open anon policy, like the other tables) and Google sign-in
-  (per-seat rules using the new APD modules; settings writes are Owner/Admin only; pricing notes
-  need the *APD Pricing & Payments* section).
+  (per-seat rules using the new APD modules; settings writes are Owner/Admin only).
 
 Until it runs, the APD pages show a yellow "needs a one-time database update" notice.
 
@@ -33,8 +32,8 @@ How AI is kept safe:
   requires a signed-in portal user.
 - Every AI answer is a **draft**. The person ticks what to keep before anything is saved; every draft is
   logged in `apd_ai_runs` with who reviewed it (project → *AI history* tab).
-- The model is told never to invent facts, dates, citations or dollar amounts. Pricing notes are never sent
-  to AI. Health scores, report numbers and pricing totals are computed by code.
+- The model is told never to invent facts, dates, citations or dollar amounts. Health scores and report
+  numbers are computed by code.
 - "Check against APD process" always runs a plain keyword scan first (no AI) against the editable checklist.
 
 ## 3. Who sees what
@@ -46,18 +45,22 @@ New sections in Users & Permissions under **APD Programs**:
 | APD Projects | `/apd` | Workspace for each project (CRUD) |
 | APD Dashboard | `/apd/dashboard` | Weekly view, milestones, workload, health |
 | APD Templates | `/apd/templates` | Reusable templates |
-| APD Pricing & Payments | `/apd/pricing` | **Sensitive** — also controls the Pricing tab on projects |
 
 Owner/Admin seats see everything plus **Admin → APD Customization** (`/admin/apd-settings`).
-The "Partner" permission presets leave APD Programs off; "Team member" gets everything except pricing.
+The "Partner" permission presets leave APD Programs off.
+
+**Where to find it:** APD Programs is not in the sidebar. Create an engagement with Engagement Type
+**APD Project** (run `2026-11-apd-engagement-type.sql` once to add that choice, or add it in Admin → Field
+Options). The engagement page then shows an **APD Programs** card with New APD project, APD Projects,
+APD Dashboard and APD Templates.
 
 ## 4. What Owners and Admins can change (Admin → APD Customization)
 
 - **Dropdown lists** — rename, recolor, reorder (drag), hide or add choices for statuses, APD types,
-  priorities, evidence statuses, roles, meeting types, key-date types and pricing. Renames can be carried
+  priorities, evidence statuses, roles, meeting types, and key-date types. Renames can be carried
   over to existing records automatically.
 - **Custom fields** — add fields (text, long text, number, money, date, dropdown, yes/no, link, person) to
-  projects, deliverables, logs, meetings, evidence, team, pricing notes or key dates. They appear in the
+  projects, deliverables, logs, meetings, evidence, team or key dates. They appear in the
   forms immediately; tick "Show in lists" to add a column.
 - **Log types** — rename Blockers / Decisions / Risks / …, choose which fields each asks for, hide unused
   ones, or add new ones (e.g. "CMS questions").

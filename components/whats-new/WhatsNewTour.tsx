@@ -21,6 +21,7 @@ import type { ModuleKey } from "@/lib/access/modules";
 import { isPublicPath } from "@/lib/access/modules";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import { useIsNew } from "@/lib/engagementClassification";
 
 /** The walkthrough (and its pill) disappear by themselves after this moment. */
@@ -28,10 +29,11 @@ export const WHATS_NEW_UNTIL = "2027-01-01T05:00:00Z"; // Thu Dec 31, 2026, midn
 
 /* ---------------- state (per browser, survives page changes) ---------------- */
 
-type State = { seen: boolean; open: boolean; step: number };
+/** hidden = switched off by the person (profile menu, Settings or the × on the button). */
+type State = { seen: boolean; open: boolean; step: number; hidden: boolean };
 const KEY = "did-whatsnew-2026-11-apd-programs";
 const EVENT = "did-whatsnew";
-const DEFAULT: State = { seen: false, open: false, step: 0 };
+const DEFAULT: State = { seen: false, open: false, step: 0, hidden: false };
 let memory: State | null = null;
 let snap: State | null = null;
 let snapRaw: string | null = "__unset__";
@@ -89,12 +91,33 @@ export function useWhatsNewBusy(): boolean {
   const live = useIsNew(WHATS_NEW_UNTIL);
   const access = useOptionalAccess();
   const eligible = !!access && access.status === "ready" && access.can("apd_projects") && !access.isPreviewing;
-  return ready && live && eligible && (!state.seen || state.open);
+  return ready && live && eligible && !state.hidden && (!state.seen || state.open);
+}
+
+/**
+ * On/off switch for the walkthrough (profile menu and Settings). Saved per browser.
+ * `available` is false when there is nothing to show (expired, or this seat can't open APD Projects).
+ */
+export function useWhatsNewToggle() {
+  const { state, ready, update } = useWhatsNewState();
+  const live = useIsNew(WHATS_NEW_UNTIL);
+  const access = useOptionalAccess();
+  const router = useRouter();
+  const available = ready && live && !!access && access.status === "ready" && access.can("apd_projects");
+  return {
+    available,
+    enabled: !state.hidden,
+    setEnabled: (on: boolean) => update(on ? { hidden: false, seen: true, open: false } : { hidden: true, open: false }),
+    restart: () => {
+      update({ hidden: false, seen: true, open: true, step: 0 });
+      router.push(STEPS[0].path({ projectId: null, engagementId: null }) || "/engagements/new");
+    },
+  };
 }
 
 /* ---------------- steps ---------------- */
 
-type Ctx = { projectId: string | null };
+type Ctx = { projectId: string | null; engagementId: string | null };
 type Step = {
   title: string;
   body: string;
@@ -108,17 +131,30 @@ type Step = {
   action?: "view" | "create" | "edit";
   /** Only Owner and Admin seats see this step. */
   adminOnly?: boolean;
+  /** Shown when the step has nowhere to go yet. */
+  missing?: string;
 };
 
 const project = (c: Ctx) => (c.projectId ? `/apd/${c.projectId}` : null);
+const NEED_PROJECT = "Create an APD project first (from the engagement's APD Programs card) to see this on a real project.";
 
 const STEPS: Step[] = [
   {
-    title: "A new section: APD Programs",
-    body: "Everything for Medicaid APD projects now lives in one place in the sidebar: Projects, a weekly Dashboard, reusable Templates and Pricing & payments. It works for Virginia today and for any other state later.",
-    path: () => "/apd",
-    target: "apd-nav",
-    module: "apd_projects",
+    title: "Start with an APD Project engagement",
+    body: "Engagement Type now has a new choice: APD Project. Create the engagement as usual (account, contract, dates) and pick APD Project as the type. That's what opens the APD tools for it.",
+    todo: "Look for APD Project in the Engagement Type dropdown.",
+    path: () => "/engagements/new",
+    target: "eng-class-fields",
+    module: "engagements",
+    action: "create",
+  },
+  {
+    title: "The APD Programs card",
+    body: "Every APD Project engagement gets an APD Programs card on its page. It's the way in: start a new APD project, see the projects on this engagement, and open APD Projects, the APD Dashboard and APD Templates.",
+    path: (c) => (c.engagementId ? `/engagements/${c.engagementId}` : null),
+    target: "eng-apd",
+    module: "engagements",
+    missing: "Create an engagement with Engagement Type “APD Project” first to see its APD Programs card.",
   },
   {
     title: "Reusable templates",
@@ -130,7 +166,7 @@ const STEPS: Step[] = [
   },
   {
     title: "Start a project from a template",
-    body: "Pick a template, fill in what you know (state, agency, APD type, start date) and enter the key dates. Phases and deliverable due dates are worked out from the start date. Anything unknown can be left blank and added later.",
+    body: "From the engagement's APD Programs card, press New APD project. Pick a template, fill in what you know (state, agency, APD type, start date) and enter the key dates. Phases and deliverable due dates are worked out from the start date. Anything unknown can be left blank and added later.",
     path: () => "/apd/new",
     target: "apd-new-template",
     module: "apd_projects",
@@ -140,6 +176,7 @@ const STEPS: Step[] = [
     title: "Project health and key dates",
     body: "Every project gets a 0–100 health score from overdue work, open blockers, high risks, unverified facts and missed dates, with the reasons listed. Key dates (kickoff, CMS submission, approvals…) are entered and updated right here.",
     path: project,
+    missing: NEED_PROJECT,
     tab: "overview",
     target: "apd-health",
     module: "apd_projects",
@@ -148,6 +185,7 @@ const STEPS: Step[] = [
     title: "AI assistant — drafts only",
     body: "Draft a project plan or find missing information with one click. The AI only suggests: you tick what to keep before anything is saved, and every draft is logged with who reviewed it. It never writes dollar amounts or match rates.",
     path: project,
+    missing: NEED_PROJECT,
     tab: "overview",
     target: "apd-ai",
     module: "apd_projects",
@@ -157,6 +195,7 @@ const STEPS: Step[] = [
     body: "Each deliverable has an owner, reviewer and approver, a due date, a checklist and an approval record. Switch to Board to drag cards between status columns. Open a deliverable to run “Check against APD process”.",
     todo: "Try the Board view.",
     path: project,
+    missing: NEED_PROJECT,
     tab: "plan",
     target: "apd-tab-plan",
     module: "apd_projects",
@@ -165,6 +204,7 @@ const STEPS: Step[] = [
     title: "Logs: blockers, decisions, risks and more",
     body: "Blockers, decisions, risks, dependencies, approvals, next actions and issues — each with owner, due date and status. Items can also come from meeting summaries.",
     path: project,
+    missing: NEED_PROJECT,
     tab: "logs",
     target: "apd-tab-logs",
     module: "apd_projects",
@@ -173,6 +213,7 @@ const STEPS: Step[] = [
     title: "Evidence log: verified vs unknown",
     body: "Every fact the APD relies on is tracked as Verified, Unknown, Assumed or Disputed. Nothing can be marked verified without naming its source. The starter questions come from the template.",
     path: project,
+    missing: NEED_PROJECT,
     tab: "evidence",
     target: "apd-tab-evidence",
     module: "apd_projects",
@@ -181,6 +222,7 @@ const STEPS: Step[] = [
     title: "Meetings with AI summaries",
     body: "Keep meeting notes on the project. “Summarize with AI” pulls out decisions, action items, risks and open questions — you pick which ones go into the logs.",
     path: project,
+    missing: NEED_PROJECT,
     tab: "meetings",
     target: "apd-tab-meetings",
     module: "apd_projects",
@@ -189,6 +231,7 @@ const STEPS: Step[] = [
     title: "Team & responsibilities",
     body: "Add DataIsData staff and state contacts with their roles. The “Who owns what” table shows each person's open deliverables, reviews, approvals and overdue items.",
     path: project,
+    missing: NEED_PROJECT,
     tab: "team",
     target: "apd-tab-team",
     module: "apd_projects",
@@ -197,6 +240,7 @@ const STEPS: Step[] = [
     title: "Weekly status reports",
     body: "Draft this week's report in one click: completed work, what's coming up, overdue items, blockers, risks, decisions and key dates are pulled from the project. Edit it, optionally let AI write the summary, approve it and download a branded PDF.",
     path: project,
+    missing: NEED_PROJECT,
     tab: "reports",
     target: "apd-tab-reports",
     module: "apd_projects",
@@ -205,6 +249,7 @@ const STEPS: Step[] = [
     title: "Save a project as a template",
     body: "When a project goes well, save it as a template so the next APD project — in Virginia or another state — starts from what worked.",
     path: project,
+    missing: NEED_PROJECT,
     target: "apd-save-template",
     module: "apd_templates",
     action: "create",
@@ -216,13 +261,6 @@ const STEPS: Step[] = [
     path: () => "/apd/dashboard",
     target: "apd-dash",
     module: "apd_dashboard",
-  },
-  {
-    title: "Pricing & payments",
-    body: "Rates, payment terms, milestone payments and invoices for APD projects, with totals by status. This section is marked sensitive: only seats you allow can see it, and it is never sent to AI.",
-    path: () => "/apd/pricing",
-    target: "apd-pricing",
-    module: "apd_pricing",
   },
   {
     title: "Customize it yourself",
@@ -242,7 +280,7 @@ export function WhatsNewTour() {
   const { state, ready, update } = useWhatsNewState();
   const live = useIsNew(WHATS_NEW_UNTIL);
   const [collapsed, setCollapsed] = useState(false);
-  const [ctx, setCtx] = useState<Ctx>({ projectId: null });
+  const [ctx, setCtx] = useState<Ctx>({ projectId: null, engagementId: null });
 
   const eligible = !!access && access.status === "ready" && access.can("apd_projects") && !access.isPreviewing && !isPublicPath(pathname);
 
@@ -258,7 +296,7 @@ export function WhatsNewTour() {
 
   // The most recent APD project, to show the project steps on. Read only.
   useEffect(() => {
-    if (!eligible || !live || (state.seen && !state.open) || ctx.projectId) return;
+    if (!eligible || !live || (state.seen && !state.open) || (ctx.projectId && ctx.engagementId)) return;
     let alive = true;
     supabase
       .from("apd_projects")
@@ -267,12 +305,22 @@ export function WhatsNewTour() {
       .limit(1)
       .then(({ data, error }) => {
         const row = (error ? [] : data || [])[0] as { id: string } | undefined;
-        if (alive && row) setCtx({ projectId: row.id });
+        if (alive && row) setCtx((c) => ({ ...c, projectId: row.id }));
+      });
+    supabase
+      .from("engagements")
+      .select("id, engagement_type")
+      .in("engagement_type", ["APD Project", "ADP Project"])
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .then(({ data, error }) => {
+        const row = (error ? [] : data || [])[0] as { id: string } | undefined;
+        if (alive && row) setCtx((c) => ({ ...c, engagementId: row.id }));
       });
     return () => {
       alive = false;
     };
-  }, [eligible, live, state.seen, state.open, state.step, ctx.projectId]);
+  }, [eligible, live, state.seen, state.open, state.step, ctx.projectId, ctx.engagementId]);
 
   // Open the step's project tab (if any), then outline the step's element once it appears.
   useEffect(() => {
@@ -311,7 +359,7 @@ export function WhatsNewTour() {
     };
   }, [state.open, step, here]);
 
-  if (!ready || !live || !eligible || !steps.length) return null;
+  if (!ready || !live || !eligible || !steps.length || state.hidden) return null;
 
   const goTo = (i: number) => {
     const n = Math.max(0, Math.min(steps.length - 1, i));
@@ -367,7 +415,7 @@ export function WhatsNewTour() {
           )}
           {!target && (
             <p className="mt-3 rounded-2xl bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
-              Create an APD project first (step 3) to see this on a real project.
+              {step.missing || "Nothing to show here yet."}
             </p>
           )}
           {!here && target && (
@@ -420,10 +468,11 @@ export function WhatsNewTour() {
         </div>
         <ul className="space-y-2 p-5 text-sm text-foreground max-h-[34vh] sm:max-h-none overflow-y-auto">
           {[
+            "New Engagement Type “APD Project” opens APD Projects, Dashboard and Templates",
             "Reusable templates: phases, deliverables, checklists and roles",
             "Project workspace: owners, status, blockers, decisions, risks, dependencies, approvals and next actions",
             "Evidence log that separates verified facts from unknowns",
-            "Weekly reports, milestones, workload, health and pricing dashboards",
+            "Weekly reports, milestones, workload and health dashboards",
             "AI drafts for plans, deliverable checks, meeting summaries and status reports — always reviewed by a person",
             "Owners and Admins can customize fields, lists, tabs and layout themselves",
           ].map((t) => (
@@ -446,14 +495,24 @@ export function WhatsNewTour() {
     );
   }
 
-  // After the welcome card: a small pill to reopen the walkthrough while the update is new.
+  // After the welcome card: a small pill to reopen the walkthrough, with × to switch it off.
   return (
-    <Button
-      onClick={() => update({ open: true })}
-      className="fixed z-[55] bottom-4 left-4 lg:left-[17rem] h-11 rounded-full shadow-xl print:hidden"
-      aria-label="Open the What's new walkthrough"
-    >
-      <Sparkles className="w-4 h-4" /> What&apos;s new
-    </Button>
+    <div className="fixed z-[55] bottom-4 left-4 lg:left-[17rem] flex items-center rounded-full bg-primary shadow-xl print:hidden">
+      <Button onClick={() => update({ open: true })} className="h-11 rounded-full rounded-r-none pr-3 shadow-none" aria-label="Open the What's new walkthrough">
+        <Sparkles className="w-4 h-4" /> What&apos;s new
+      </Button>
+      <button
+        type="button"
+        onClick={() => {
+          update({ hidden: true, open: false });
+          toast("What's new is off", { description: "Turn it back on from your profile menu (top right) or Settings." });
+        }}
+        className="inline-flex h-11 w-9 items-center justify-center rounded-r-full border-l border-white/25 text-white/80 hover:bg-white/10 hover:text-white"
+        aria-label="Turn off the What's new walkthrough"
+        title="Turn off What's new"
+      >
+        <X className="w-3.5 h-3.5" />
+      </button>
+    </div>
   );
 }

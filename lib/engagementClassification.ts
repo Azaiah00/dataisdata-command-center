@@ -30,6 +30,8 @@ export const ENGAGEMENT_TYPE_OPTIONS: Option[] = [
   { value: "Advisory", description: "Strategic guidance, executive advisory, fractional CTO/CIO and innovation leadership." },
   { value: "Consulting", description: "Defined professional services: assessments, recommendations, planning or business transformation." },
   { value: "Project-Based", description: "A specific project with defined deliverables, milestones and completion dates." },
+  // Added Nov 2026: unlocks APD Projects, APD Dashboard and APD Templates on the engagement page.
+  { value: "APD Project", description: "A Medicaid Advance Planning Document (APD) project. The engagement page opens APD Projects, the APD Dashboard and APD Templates." },
   { value: "Managed Services", description: "Ongoing responsibility for managing a client's technology, innovation programs or operations." },
   { value: "Strategic Partnership", description: "Collaborations with companies, universities, municipalities or other organizations to pursue opportunities." },
   { value: "Joint Venture", description: "Formal arrangements where DataIsData and another organization jointly pursue or deliver work." },
@@ -108,7 +110,15 @@ const TYPE_ALIASES: Record<string, string> = {
   // Old names still display as the new one.
   poc: "Proof of Technology",
   "pilot / proof of concept": "Proof of Technology",
+  "adp project": "APD Project",
+  apd: "APD Project",
 };
+
+/** Engagement Type that opens APD Projects / Dashboard / Templates on the engagement page. */
+export const APD_ENGAGEMENT_TYPE = "APD Project";
+export function isApdEngagementType(value: string | null | undefined): boolean {
+  return displayType(value) === APD_ENGAGEMENT_TYPE;
+}
 
 export function displayType(value: string | null | undefined): string | null {
   if (!value) return null;

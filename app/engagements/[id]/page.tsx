@@ -63,7 +63,8 @@ import { Users, Handshake, CalendarDays, TrendingUp, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { EditDangerZone } from "@/components/trash/EditDangerZone";
 import { ClassificationCard, ClassificationFields } from "@/components/engagements/Classification";
-import { classificationPayload, displayType, useClassificationColumns } from "@/lib/engagementClassification";
+import { EngagementApdCard } from "@/components/apd/EngagementApdCard";
+import { classificationPayload, displayType, isApdEngagementType, useClassificationColumns } from "@/lib/engagementClassification";
 
 const formSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters."),
@@ -586,6 +587,10 @@ export default function EngagementDetailPage({
             </Form>
           </CardContent>
         </Card>
+      )}
+
+      {!isEditing && isApdEngagementType(engagement.engagement_type) && (
+        <EngagementApdCard engagementId={engagement.id} accountId={engagement.account_id ?? null} />
       )}
 
       {!isEditing && (

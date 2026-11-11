@@ -20,6 +20,12 @@ import { cn } from "@/lib/utils";
 
 type Opt = { id: string; name: string; account_id?: string | null };
 
+/** Pre-filled when the page is opened from an engagement ("New APD project" on its APD Programs card). */
+function fromUrl(key: string): string {
+  if (typeof window === "undefined") return "";
+  return new URLSearchParams(window.location.search).get(key) || "";
+}
+
 export default function NewApdProjectPage() {
   const s = useApdSettings();
   const router = useRouter();
@@ -62,7 +68,17 @@ export default function NewApdProjectPage() {
       })
       .catch(() => setTemplates([]));
     supabase.from("accounts").select("id, name").order("name").then(({ data }) => setAccounts((data as Opt[]) || []));
-    supabase.from("engagements").select("id, name, account_id").order("name").then(({ data }) => setEngagements((data as Opt[]) || []));
+    supabase
+      .from("engagements")
+      .select("id, name, account_id")
+      .order("name")
+      .then(({ data }) => {
+        const list = (data as Opt[]) || [];
+        setEngagements(list);
+        // Opened from an engagement: use its name and account as the starting point.
+        const eng = list.find((e) => e.id === fromUrl("engagement"));
+        if (eng) setF((p) => ({ ...p, name: p.name || eng.name, engagement_id: eng.id, account_id: p.account_id || fromUrl("account") || eng.account_id || "" }));
+      });
   }, []);
 
   // Defaults come from the editable lists until the person picks something.
@@ -136,8 +152,8 @@ export default function NewApdProjectPage() {
   return (
     <div className="space-y-6">
       <ApdNav />
-      <Link href="/apd" className="inline-flex items-center gap-1 text-sm font-semibold text-primary">
-        <ArrowLeft className="h-4 w-4" /> APD Projects
+      <Link href={f.engagement_id ? `/engagements/${f.engagement_id}` : "/apd"} className="inline-flex items-center gap-1 text-sm font-semibold text-primary">
+        <ArrowLeft className="h-4 w-4" /> {f.engagement_id ? "Back to the engagement" : "APD Projects"}
       </Link>
       <PageTitle title="New APD project" subtitle="Pick a template, fill in what you know today and add the key dates. Everything can be changed later." />
       <ApdSetupNotice />
