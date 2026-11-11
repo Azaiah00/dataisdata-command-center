@@ -1,11 +1,12 @@
 "use client";
 
 /**
- * "Explore what's new" walkthrough for the November 2026 engagement classification update.
+ * "What's new" walkthrough — November 2026 APD Programs release.
  *
- * Shows a one-time welcome card when someone with Engagements access opens the portal, then walks
- * through every place the update appears on the real pages, outlining each new part as it goes.
- * It only reads and navigates: it never saves, creates or changes a record.
+ * Shows a one-time welcome card to seats that can open APD Projects, then walks through every new
+ * part of APD Programs on the real pages, switching project tabs and outlining each part as it goes.
+ * It only reads and navigates: it never saves, creates or changes a record. The "What's new" pill
+ * stays in the corner (bottom-left) so the walkthrough can be replayed for a demo.
  *
  * TEMPORARY: remove this file and its two references (DashboardLayout.tsx and ModuleTour.tsx)
  * when the update no longer needs introducing. It also switches itself off at WHATS_NEW_UNTIL.
@@ -13,21 +14,22 @@
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, Minus, Sparkles, Tags, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, FileStack, Minus, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useOptionalAccess } from "@/components/auth/AccessProvider";
 import type { ModuleKey } from "@/lib/access/modules";
 import { isPublicPath } from "@/lib/access/modules";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
-import { CLASSIFICATION_NEW_UNTIL, useIsNew } from "@/lib/engagementClassification";
+import { useIsNew } from "@/lib/engagementClassification";
 
-export const WHATS_NEW_UNTIL = CLASSIFICATION_NEW_UNTIL;
+/** The walkthrough (and its pill) disappear by themselves after this moment. */
+export const WHATS_NEW_UNTIL = "2027-01-01T05:00:00Z"; // Thu Dec 31, 2026, midnight Eastern
 
 /* ---------------- state (per browser, survives page changes) ---------------- */
 
 type State = { seen: boolean; open: boolean; step: number };
-const KEY = "did-whatsnew-2026-11-classification";
+const KEY = "did-whatsnew-2026-11-apd-programs";
 const EVENT = "did-whatsnew";
 const DEFAULT: State = { seen: false, open: false, step: 0 };
 let memory: State | null = null;
@@ -86,13 +88,13 @@ export function useWhatsNewBusy(): boolean {
   const { state, ready } = useWhatsNewState();
   const live = useIsNew(WHATS_NEW_UNTIL);
   const access = useOptionalAccess();
-  const eligible = !!access && access.status === "ready" && access.can("engagements") && !access.isPreviewing;
+  const eligible = !!access && access.status === "ready" && access.can("apd_projects") && !access.isPreviewing;
   return ready && live && eligible && (!state.seen || state.open);
 }
 
 /* ---------------- steps ---------------- */
 
-type Ctx = { engagementId: string | null; accountId: string | null };
+type Ctx = { projectId: string | null };
 type Step = {
   title: string;
   body: string;
@@ -100,87 +102,133 @@ type Step = {
   path: (c: Ctx) => string | null;
   /** data-tour value of the element to outline on that page. */
   target?: string;
-  /** Click the target once it appears (only used for harmless things like switching a tab). */
-  clickTarget?: boolean;
+  /** Project page tab to open first (by its data-tour="apd-tab-…" button). */
+  tab?: string;
   module?: ModuleKey;
   action?: "view" | "create" | "edit";
   /** Only Owner and Admin seats see this step. */
   adminOnly?: boolean;
 };
 
+const project = (c: Ctx) => (c.projectId ? `/apd/${c.projectId}` : null);
+
 const STEPS: Step[] = [
   {
-    title: "Engagements now have a classification",
-    body: "Every engagement is now described in three separate ways: Engagement Type (how DataIsData is engaged), Service / Practice (what DataIsData delivers) and Revenue / Pricing Model (how it gets paid). Engagement Status is a fourth field, kept separate from the type. Your existing data is unchanged: the new fields start empty.",
-    todo: "Use the four filters to narrow the list. The chips underneath count engagements in development, generating revenue, on hold and closed out.",
-    path: () => "/engagements",
-    target: "eng-filters",
-    module: "engagements",
+    title: "A new section: APD Programs",
+    body: "Everything for Medicaid APD projects now lives in one place in the sidebar: Projects, a weekly Dashboard, reusable Templates and Pricing & payments. It works for Virginia today and for any other state later.",
+    path: () => "/apd",
+    target: "apd-nav",
+    module: "apd_projects",
   },
   {
-    title: "Classification on every row",
-    body: "Under each engagement name you now see its type, service and revenue model. The Status column shows the Delivery Status (Planned, In Progress, On Hold, Complete) with the new Engagement Status underneath. \"Staff Aug\" is displayed as Staff Augmentation; the stored value has not changed.",
-    path: () => "/engagements",
-    target: "eng-table",
-    module: "engagements",
+    title: "Reusable templates",
+    body: "A template holds the phases, deliverables, checklists, roles, key dates, starter evidence questions and risks for a kind of APD project. Add the starter Medicaid APD template, then drag phases and deliverables to match how we work.",
+    todo: "Open a template to see the drag-and-drop builder.",
+    path: () => "/apd/templates",
+    target: "apd-templates",
+    module: "apd_templates",
   },
   {
-    title: "The Classification card",
-    body: "Each engagement page has a Classification card with all four fields. Anything not filled in yet shows as Not set. The link under the title opens the Glossary, which defines every choice.",
-    path: (c) => (c.engagementId ? `/engagements/${c.engagementId}` : null),
-    target: "eng-classification",
-    module: "engagements",
-  },
-  {
-    title: "Fill it in with Edit",
-    body: "Press Edit to see the four dropdowns in the Engagement classification block. Pick a type, service, revenue model and status, then Save. Nothing changes until you press Save, and Cancel leaves the record exactly as it was.",
-    todo: "Try opening Edit and the dropdowns, then press Cancel.",
-    path: (c) => (c.engagementId ? `/engagements/${c.engagementId}` : null),
-    target: "eng-edit",
-    module: "engagements",
-    action: "edit",
-  },
-  {
-    title: "New engagements",
-    body: "The New Engagement form has the same classification block, so new work is classified from the start. Example: Project-Based + Platform Development + Fixed Fee.",
-    path: () => "/engagements/new",
-    target: "eng-class-fields",
-    module: "engagements",
+    title: "Start a project from a template",
+    body: "Pick a template, fill in what you know (state, agency, APD type, start date) and enter the key dates. Phases and deliverable due dates are worked out from the start date. Anything unknown can be left blank and added later.",
+    path: () => "/apd/new",
+    target: "apd-new-template",
+    module: "apd_projects",
     action: "create",
   },
   {
-    title: "On each account",
-    body: "On an account's Engagements tab, each engagement card now shows its type, service and revenue model.",
-    path: (c) => (c.accountId ? `/accounts/${c.accountId}` : null),
-    target: "account-engagements-tab",
-    clickTarget: true,
-    module: "accounts",
+    title: "Project health and key dates",
+    body: "Every project gets a 0–100 health score from overdue work, open blockers, high risks, unverified facts and missed dates, with the reasons listed. Key dates (kickoff, CMS submission, approvals…) are entered and updated right here.",
+    path: project,
+    tab: "overview",
+    target: "apd-health",
+    module: "apd_projects",
   },
   {
-    title: "Awarded opportunities",
-    body: "When you use Convert to engagement on an awarded opportunity, its service line now becomes the engagement's Service / Practice and its Engagement Status starts at Awarded, so converted work arrives already classified.",
-    path: () => "/pipeline",
-    module: "pipeline",
+    title: "AI assistant — drafts only",
+    body: "Draft a project plan or find missing information with one click. The AI only suggests: you tick what to keep before anything is saved, and every draft is logged with who reviewed it. It never writes dollar amounts or match rates.",
+    path: project,
+    tab: "overview",
+    target: "apd-ai",
+    module: "apd_projects",
   },
   {
-    title: "Reports by classification",
-    body: "Reports has a new Engagements by Classification section: how many engagements are in development, generating revenue or closed out, and the count, contract value and average margin for each type, service, revenue model and status. The PDF download includes the same tables.",
-    todo: "Switch between Engagement Type, Service / Practice, Revenue / Pricing Model and Engagement Status.",
-    path: () => "/reports",
-    target: "report-classification",
-    module: "reports",
+    title: "Phases & deliverables",
+    body: "Each deliverable has an owner, reviewer and approver, a due date, a checklist and an approval record. Switch to Board to drag cards between status columns. Open a deliverable to run “Check against APD process”.",
+    todo: "Try the Board view.",
+    path: project,
+    tab: "plan",
+    target: "apd-tab-plan",
+    module: "apd_projects",
   },
   {
-    title: "The Glossary",
-    body: "A new Glossary page (in the sidebar under Insights) defines every Engagement Type, Service / Practice, Revenue Model and status, plus pipeline stages, innovation tiers and vendor scoring terms. Search it or jump to a section.",
-    path: () => "/glossary",
-    target: "glossary",
+    title: "Logs: blockers, decisions, risks and more",
+    body: "Blockers, decisions, risks, dependencies, approvals, next actions and issues — each with owner, due date and status. Items can also come from meeting summaries.",
+    path: project,
+    tab: "logs",
+    target: "apd-tab-logs",
+    module: "apd_projects",
   },
   {
-    title: "Edit the choices yourself",
-    body: "Admin > Field Options lets Owner and Admin seats add, rename, reorder, hide or remove the choices in all four classification dropdowns, and edit their Glossary definitions. Changes apply to every form, filter, report and the Glossary at once. Renaming a choice can also update the engagements that use it; hiding or removing one never changes an engagement.",
-    path: () => "/admin/field-options",
-    target: "field-options",
+    title: "Evidence log: verified vs unknown",
+    body: "Every fact the APD relies on is tracked as Verified, Unknown, Assumed or Disputed. Nothing can be marked verified without naming its source. The starter questions come from the template.",
+    path: project,
+    tab: "evidence",
+    target: "apd-tab-evidence",
+    module: "apd_projects",
+  },
+  {
+    title: "Meetings with AI summaries",
+    body: "Keep meeting notes on the project. “Summarize with AI” pulls out decisions, action items, risks and open questions — you pick which ones go into the logs.",
+    path: project,
+    tab: "meetings",
+    target: "apd-tab-meetings",
+    module: "apd_projects",
+  },
+  {
+    title: "Team & responsibilities",
+    body: "Add DataIsData staff and state contacts with their roles. The “Who owns what” table shows each person's open deliverables, reviews, approvals and overdue items.",
+    path: project,
+    tab: "team",
+    target: "apd-tab-team",
+    module: "apd_projects",
+  },
+  {
+    title: "Weekly status reports",
+    body: "Draft this week's report in one click: completed work, what's coming up, overdue items, blockers, risks, decisions and key dates are pulled from the project. Edit it, optionally let AI write the summary, approve it and download a branded PDF.",
+    path: project,
+    tab: "reports",
+    target: "apd-tab-reports",
+    module: "apd_projects",
+  },
+  {
+    title: "Save a project as a template",
+    body: "When a project goes well, save it as a template so the next APD project — in Virginia or another state — starts from what worked.",
+    path: project,
+    target: "apd-save-template",
+    module: "apd_templates",
+    action: "create",
+  },
+  {
+    title: "The APD Dashboard",
+    body: "The weekly view across every APD project: headline numbers, health, done / due / overdue, milestones, workload by person, blockers, verified vs unknown and recent decisions. Filter to one project with the dropdown.",
+    todo: "Admins can press Arrange to reorder or hide sections.",
+    path: () => "/apd/dashboard",
+    target: "apd-dash",
+    module: "apd_dashboard",
+  },
+  {
+    title: "Pricing & payments",
+    body: "Rates, payment terms, milestone payments and invoices for APD projects, with totals by status. This section is marked sensitive: only seats you allow can see it, and it is never sent to AI.",
+    path: () => "/apd/pricing",
+    target: "apd-pricing",
+    module: "apd_pricing",
+  },
+  {
+    title: "Customize it yourself",
+    body: "Admin > APD Customization lets Owner and Admin seats change dropdown choices, add custom fields to any form, rename or add log types, reorder and hide tabs and dashboard sections, tune the health score, control the AI and edit the APD checklist — no developer needed.",
+    path: () => "/admin/apd-settings",
+    target: "apd-customize",
     adminOnly: true,
   },
 ];
@@ -194,9 +242,9 @@ export function WhatsNewTour() {
   const { state, ready, update } = useWhatsNewState();
   const live = useIsNew(WHATS_NEW_UNTIL);
   const [collapsed, setCollapsed] = useState(false);
-  const [ctx, setCtx] = useState<Ctx>({ engagementId: null, accountId: null });
+  const [ctx, setCtx] = useState<Ctx>({ projectId: null });
 
-  const eligible = !!access && access.status === "ready" && access.can("engagements") && !access.isPreviewing && !isPublicPath(pathname);
+  const eligible = !!access && access.status === "ready" && access.can("apd_projects") && !access.isPreviewing && !isPublicPath(pathname);
 
   // Only the steps this seat can actually open.
   const steps = useMemo(
@@ -208,32 +256,44 @@ export function WhatsNewTour() {
   const target = step ? step.path(ctx) : null;
   const here = !!target && pathname === target;
 
-  // A real engagement (and its account) to show the engagement and account steps on. Read only.
+  // The most recent APD project, to show the project steps on. Read only.
   useEffect(() => {
-    if (!eligible || !live || (state.seen && !state.open) || ctx.engagementId) return;
+    if (!eligible || !live || (state.seen && !state.open) || ctx.projectId) return;
     let alive = true;
     supabase
-      .from("engagements")
-      .select("id, account_id")
-      .order("start_date", { ascending: false, nullsFirst: false })
+      .from("apd_projects")
+      .select("id")
+      .order("created_at", { ascending: false })
       .limit(1)
-      .then(({ data }) => {
-        const row = (data || [])[0] as { id: string; account_id: string | null } | undefined;
-        if (alive && row) setCtx({ engagementId: row.id, accountId: row.account_id });
+      .then(({ data, error }) => {
+        const row = (error ? [] : data || [])[0] as { id: string } | undefined;
+        if (alive && row) setCtx({ projectId: row.id });
       });
     return () => {
       alive = false;
     };
-  }, [eligible, live, state.seen, state.open, state.step, ctx.engagementId]);
+  }, [eligible, live, state.seen, state.open, state.step, ctx.projectId]);
 
-  // Outline the step's element once it appears on the page.
+  // Open the step's project tab (if any), then outline the step's element once it appears.
   useEffect(() => {
-    if (!state.open || !step?.target || !here) return;
+    if (!state.open || !step || !here || (!step.target && !step.tab)) return;
     let el: HTMLElement | null = null;
+    let tabClicked = !step.tab;
     let tries = 0;
     const t = window.setInterval(() => {
+      if (!tabClicked) {
+        const tabEl = document.querySelector<HTMLElement>(`[data-tour="apd-tab-${step.tab}"]`);
+        if (tabEl) {
+          tabEl.click();
+          tabClicked = true;
+        } else if (++tries > 40) {
+          window.clearInterval(t);
+        }
+        return;
+      }
+      if (!step.target) return window.clearInterval(t);
       el = document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`);
-      if (el || ++tries > 40) {
+      if (el || ++tries > 60) {
         window.clearInterval(t);
         if (!el) return;
         el.classList.add("tour-spotlight");
@@ -242,11 +302,6 @@ export function WhatsNewTour() {
           window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 84), behavior: "smooth" });
         } else {
           el.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
-        // Radix tabs switch on mousedown, so send that as well as a click.
-        if (step.clickTarget) {
-          el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0 }));
-          el.click();
         }
       }
     }, 150);
@@ -310,6 +365,11 @@ export function WhatsNewTour() {
               <span>{step.todo}</span>
             </p>
           )}
+          {!target && (
+            <p className="mt-3 rounded-2xl bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
+              Create an APD project first (step 3) to see this on a real project.
+            </p>
+          )}
           {!here && target && (
             <Button variant="outline" size="sm" className="mt-3 h-10" onClick={() => router.push(target)}>
               Take me there <ArrowRight className="w-4 h-4" />
@@ -354,18 +414,18 @@ export function WhatsNewTour() {
             <Sparkles className="w-4 h-4" /> Explore what&apos;s new
           </p>
           <h2 className="mt-2 text-xl font-bold leading-tight pr-8 flex items-center gap-2">
-            <Tags className="w-5 h-5 shrink-0" /> Engagement classification
+            <FileStack className="w-5 h-5 shrink-0" /> APD Programs
           </h2>
-          <p className="mt-1 text-sm text-white/80">Type, service, revenue model and status on every engagement, the way you laid it out.</p>
+          <p className="mt-1 text-sm text-white/80">A complete workspace for running Medicaid APD projects — reusable for Virginia and any other state.</p>
         </div>
         <ul className="space-y-2 p-5 text-sm text-foreground max-h-[34vh] sm:max-h-none overflow-y-auto">
           {[
-            "Engagement Type: how DataIsData is engaged (9 types)",
-            "Service / Practice: what DataIsData delivers",
-            "Revenue / Pricing Model: how the engagement gets paid",
-            "Engagement Status: Identified through Closed, separate from delivery status",
-            "Filters, account cards, opportunity conversion and Reports all use them",
-            "A new Glossary page defines every term in one place",
+            "Reusable templates: phases, deliverables, checklists and roles",
+            "Project workspace: owners, status, blockers, decisions, risks, dependencies, approvals and next actions",
+            "Evidence log that separates verified facts from unknowns",
+            "Weekly reports, milestones, workload, health and pricing dashboards",
+            "AI drafts for plans, deliverable checks, meeting summaries and status reports — always reviewed by a person",
+            "Owners and Admins can customize fields, lists, tabs and layout themselves",
           ].map((t) => (
             <li key={t} className="flex gap-2">
               <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-green-bright" />
@@ -373,7 +433,7 @@ export function WhatsNewTour() {
             </li>
           ))}
         </ul>
-        <p className="px-5 -mt-2 pb-3 text-xs text-muted-foreground">Your existing engagements are unchanged. The new fields start empty until you fill them in.</p>
+        <p className="px-5 -mt-2 pb-3 text-xs text-muted-foreground">Nothing in the rest of the portal has changed. The walkthrough only looks around — it never saves anything.</p>
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-5 py-3">
           <Button variant="ghost" className="h-10" onClick={() => update({ seen: true })}>
             Not now

@@ -54,6 +54,11 @@ import {
   Landmark,
   BookOpen,
   Trash2,
+  FileStack,
+  LayoutTemplate,
+  Wallet,
+  Activity,
+  SlidersHorizontal,
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAccess } from "@/components/auth/AccessProvider";
@@ -87,6 +92,13 @@ const workItems: NavItem[] = [
   { path: "/engagements", label: "Engagements", icon: Briefcase, module: "engagements" },
   { path: "/activities", label: "Activities", icon: Calendar, module: "activities" },
   { path: "/pipeline", label: "Pipeline", icon: TrendingUp, module: "pipeline" },
+];
+
+const apdItems: NavItem[] = [
+  { path: "/apd", label: "APD Projects", icon: FileStack, module: "apd_projects" },
+  { path: "/apd/dashboard", label: "APD Dashboard", icon: Activity, module: "apd_dashboard" },
+  { path: "/apd/templates", label: "APD Templates", icon: LayoutTemplate, module: "apd_templates" },
+  { path: "/apd/pricing", label: "APD Pricing & Payments", icon: Wallet, module: "apd_pricing" },
 ];
 
 const financeItems: NavItem[] = [
@@ -124,6 +136,7 @@ const portalItems: NavItem[] = [
 const SECTIONS: { label: string; items: NavItem[]; prefixes: string[] }[] = [
   { label: "CRM", items: crmItems, prefixes: ["/accounts", "/contacts", "/partners", "/contractors"] },
   { label: "Work", items: workItems, prefixes: ["/engagements", "/activities", "/pipeline"] },
+  { label: "APD Programs", items: apdItems, prefixes: ["/apd"] },
   { label: "Finance", items: financeItems, prefixes: ["/finance"] },
   { label: "Innovation", items: innovationItems, prefixes: ["/innovation"] },
   { label: "Insights", items: insightItems, prefixes: ["/reports", "/documents", "/glossary", "/trash"] },
@@ -133,6 +146,7 @@ const SECTIONS: { label: string; items: NavItem[]; prefixes: string[] }[] = [
 function isActivePath(pathname: string | null, path: string) {
   if (!pathname) return false;
   if (path === "/finance" || path === "/innovation") return pathname === path;
+  if (path === "/apd") return pathname === "/apd" || /^\/apd\/(?!dashboard|templates|pricing)[^/]+/.test(pathname);
   return pathname === path || pathname.startsWith(path + "/");
 }
 
@@ -153,6 +167,7 @@ function currentTitle(pathname: string | null, sections: { items: NavItem[] }[])
       if ((pathname === it.path || pathname.startsWith(it.path + "/")) && (!best || it.path.length > best.path.length)) best = it;
   if (best) return best.label;
   if (pathname.startsWith("/admin/field-options")) return "Field Options";
+  if (pathname.startsWith("/admin/apd-settings")) return "APD Customization";
   if (pathname.startsWith("/admin")) return "Users & Permissions";
   if (pathname.startsWith("/settings")) return "Profile & My View";
   return "DataIsData";
@@ -327,6 +342,7 @@ export function Header() {
           <p className="side-section">Admin</p>
           <NavLink href="/admin/users" label="Users & Permissions" icon={ShieldCheck} active={pathname?.startsWith("/admin/users")} onClick={close} />
           <NavLink href="/admin/field-options" label="Field Options" icon={ListChecks} active={pathname?.startsWith("/admin/field-options")} onClick={close} />
+          <NavLink href="/admin/apd-settings" label="APD Customization" icon={SlidersHorizontal} active={pathname?.startsWith("/admin/apd-settings")} onClick={close} />
           <NavLink href="/settings" label="Settings" icon={Settings} active={pathname?.startsWith("/settings")} onClick={close} />
         </div>
       )}

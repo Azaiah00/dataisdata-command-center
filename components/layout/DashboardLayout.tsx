@@ -89,7 +89,7 @@ function Shell({ children }: DashboardLayoutProps) {
         </div>
       </main>
       <ModuleTour />
-      {/* Temporary: Nov 2026 engagement classification walkthrough. */}
+      {/* Temporary: Nov 2026 APD Programs "What's new" walkthrough. */}
       <WhatsNewTour />
     </div>
   );

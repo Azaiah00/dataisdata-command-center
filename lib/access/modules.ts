@@ -39,9 +39,13 @@ export type ModuleKey =
   | "innovation_exchange"
   | "client_portal"
   | "partner_portal"
+  | "apd_projects"
+  | "apd_dashboard"
+  | "apd_templates"
+  | "apd_pricing"
   | "trash";
 
-export type GroupKey = "overview" | "crm" | "work" | "finance" | "innovation" | "portals";
+export type GroupKey = "overview" | "crm" | "work" | "programs" | "finance" | "innovation" | "portals";
 
 export interface ModuleDef {
   key: ModuleKey;
@@ -61,6 +65,7 @@ export const GROUPS: { key: GroupKey; label: string; description: string }[] = [
   { key: "overview", label: "Overview", description: "Home dashboard, reports and document library" },
   { key: "crm", label: "CRM", description: "Accounts, contacts, partners and contractors" },
   { key: "work", label: "Work", description: "Engagements, activities and the sales pipeline" },
+  { key: "programs", label: "APD Programs", description: "Medicaid APD project workspace: templates, deliverables, logs, evidence, dashboards and AI drafts" },
   { key: "finance", label: "Finance", description: "Money in, money out, tracker and forecasts" },
   { key: "innovation", label: "Innovation", description: "Innovation-as-a-Service operating system" },
   { key: "portals", label: "Client & vendor portals", description: "What an outside city or vendor login sees. Give these to Guest seats only." },
@@ -90,6 +95,11 @@ export const MODULES: ModuleDef[] = [
   { key: "engagements", label: "Engagements", group: "work", path: "/engagements", description: "Active and past contracts / placements", actions: CRUD, scopeable: true },
   { key: "activities", label: "Activities", group: "work", path: "/activities", description: "Meetings, calls, emails and site visits", actions: ["view", "create"], scopeable: true },
   { key: "pipeline", label: "Pipeline", group: "work", path: "/pipeline", description: "Opportunities, stages and weighted value", actions: CRUD, scopeable: true },
+
+  { key: "apd_projects", label: "APD Projects", group: "programs", path: "/apd", description: "APD project workspaces: phases, deliverables, team, logs, evidence, meetings, weekly reports and AI drafts", actions: CRUD, scopeable: true },
+  { key: "apd_dashboard", label: "APD Dashboard", group: "programs", path: "/apd/dashboard", description: "Weekly view, milestones, workload and health across APD projects", actions: ["view"], scopeable: true },
+  { key: "apd_templates", label: "APD Templates", group: "programs", path: "/apd/templates", description: "Reusable project templates for future APD projects in any state", actions: CRUD, scopeable: false },
+  { key: "apd_pricing", label: "APD Pricing & Payments", group: "programs", path: "/apd/pricing", description: "Rates, payment terms, milestone payments and pricing notes for APD projects", actions: CRUD, scopeable: true, sensitive: true },
 
   { key: "finance_dashboard", label: "Finance Dashboard", group: "finance", path: "/finance", description: "Revenue, AR, expenses and net profit at a glance", actions: ["view"], scopeable: true, sensitive: true },
   { key: "finance_tracker", label: "Finance Tracker", group: "finance", path: "/finance/tracker", description: "Placements, rates, hours, budgets, custom fields, forecasts and advice", actions: CRUD, scopeable: true, sensitive: true },
@@ -127,6 +137,10 @@ export type RouteRequirement =
 
 /** Prefix table, most specific first. */
 const PREFIXES: { prefix: string; module: ModuleKey }[] = [
+  { prefix: "/apd/dashboard", module: "apd_dashboard" },
+  { prefix: "/apd/templates", module: "apd_templates" },
+  { prefix: "/apd/pricing", module: "apd_pricing" },
+  { prefix: "/apd", module: "apd_projects" },
   { prefix: "/finance/tracker", module: "finance_tracker" },
   { prefix: "/finance/invoices", module: "invoices" },
   { prefix: "/finance/expenses", module: "expenses" },

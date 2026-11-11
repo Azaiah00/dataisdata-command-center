@@ -32,7 +32,7 @@ export function PermissionMatrix({
   /** When false, Delete toggles are locked (only Tony / Azaiah grant delete access). */
   canGrantDelete?: boolean;
 }) {
-  const [open, setOpen] = useState<Record<GroupKey, boolean>>({ overview: true, crm: true, work: true, finance: true, innovation: true, portals: true });
+  const [open, setOpen] = useState<Record<GroupKey, boolean>>({ overview: true, crm: true, work: true, programs: true, finance: true, innovation: true, portals: true });
 
   const get = (m: ModuleKey): ModulePermission => value[m] || NO_PERMISSION;
 

@@ -143,4 +143,21 @@ export const GLOSSARY: GlossarySection[] = [
       { term: "Grant Capture", definition: "Ability to find, win and manage grant funding." },
     ],
   },
+  {
+    id: "apd-programs",
+    title: "APD Programs",
+    intro: "Terms used in the Medicaid APD project workspace. Confirm program rules against current CMS guidance.",
+    modules: ["apd_projects", "apd_dashboard", "apd_templates"],
+    terms: [
+      { term: "APD (Advance Planning Document)", definition: "The document a state Medicaid agency submits to CMS to request federal funding for a system project." },
+      { term: "PAPD / IAPD / OAPD", definition: "Planning, Implementation and Operational APDs — for planning a project, building it, and running it." },
+      { term: "APDU", definition: "Annual APD Update: the yearly update to an approved APD. An As-Needed update covers significant changes in between." },
+      { term: "CMS", definition: "Centers for Medicare & Medicaid Services — the federal agency that reviews and approves APDs." },
+      { term: "FFP (Federal Financial Participation)", definition: "The federal share of an approved cost. Rates are calculated in the budget workbook, never by AI." },
+      { term: "Evidence log", definition: "Every fact the APD relies on, marked Verified (with a named source) or Unknown / Assumed / Disputed until confirmed." },
+      { term: "Logs", definition: "Blockers, decisions, risks, dependencies, approvals, next actions and issues for a project. Owners and Admins can rename or add log types." },
+      { term: "Project health", definition: "A 0–100 score from overdue deliverables, blockers, overdue items, high risks, unverified important facts and missed key dates. Rules are editable in APD Customization." },
+      { term: "AI draft", definition: "Anything the AI assistant writes. It is saved to the project only after a person picks what to keep, and every draft is listed in the project's AI history." },
+    ],
+  },
 ];

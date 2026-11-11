@@ -89,6 +89,7 @@ function applyScope(builder: any, table: string): any {
     case "income_entries":
     case "client_intakes":
     case "innovation_maturity_snapshots":
+    case "apd_projects":
       return builder.in("account_id", ids(s.accountIds));
     case "opportunities":
       return builder.or(`account_id.in.${inList(s.accountIds)},related_account_ids.ov.${arr(s.accountIds)}`);

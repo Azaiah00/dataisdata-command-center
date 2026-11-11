@@ -129,7 +129,7 @@ export const PERMISSION_TEMPLATES: PermissionTemplate[] = [
     label: "Partner — view only",
     description: "Dashboard, CRM, Work and Innovation as read-only. No Finance.",
     build: () =>
-      build((m) => (m.group === "finance" || m.group === "portals" || m.key === "documents" ? null : viewOnly)),
+      build((m) => (m.group === "finance" || m.group === "portals" || m.group === "programs" || m.key === "documents" ? null : viewOnly)),
   },
   {
     key: "partner_collab",
@@ -137,7 +137,7 @@ export const PERMISSION_TEMPLATES: PermissionTemplate[] = [
     description: "Read CRM/Work/Innovation, log activities and add notes. No Finance, no deletes.",
     build: () =>
       build((m) => {
-        if (m.group === "finance" || m.group === "portals") return null;
+        if (m.group === "finance" || m.group === "portals" || m.group === "programs") return null;
         if (m.key === "activities") return contribute;
         if (m.group === "innovation") return contribute;
         return viewOnly;
@@ -147,7 +147,7 @@ export const PERMISSION_TEMPLATES: PermissionTemplate[] = [
     key: "team",
     label: "Team member",
     description: "Everything except Finance. Can create and edit, cannot delete.",
-    build: () => build((m) => (m.group === "finance" || m.group === "portals" ? null : contribute)),
+    build: () => build((m) => (m.group === "finance" || m.group === "portals" || m.sensitive ? null : contribute)),
   },
   {
     key: "finance",
