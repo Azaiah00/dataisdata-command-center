@@ -226,7 +226,7 @@ const STEPS: Step[] = [
   },
   {
     title: "Customize it yourself",
-    body: "Admin > APD Customization lets Owner and Admin seats change dropdown choices, add custom fields to any form, rename or add log types, reorder and hide tabs and dashboard sections, tune the health score, control the AI and edit the APD checklist — no developer needed.",
+    body: "Admin > APD Customization lets Owner and Admin seats change dropdown choices, add custom fields to any form, rename or add log types, reorder and hide tabs and dashboard sections, tune the health score, control the AI and edit the APD checklist.",
     path: () => "/admin/apd-settings",
     target: "apd-customize",
     adminOnly: true,

@@ -51,7 +51,7 @@ New sections in Users & Permissions under **APD Programs**:
 Owner/Admin seats see everything plus **Admin → APD Customization** (`/admin/apd-settings`).
 The "Partner" permission presets leave APD Programs off; "Team member" gets everything except pricing.
 
-## 4. What Tony can change without a developer (Admin → APD Customization)
+## 4. What Owners and Admins can change (Admin → APD Customization)
 
 - **Dropdown lists** — rename, recolor, reorder (drag), hide or add choices for statuses, APD types,
   priorities, evidence statuses, roles, meeting types, key-date types and pricing. Renames can be carried

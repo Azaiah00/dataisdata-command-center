@@ -52,7 +52,7 @@ export function FieldsPanel({ s, actor }: { s: ApdSettings; actor: string | null
     <SectionShell
       section="fields"
       title="Custom fields"
-      subtitle="Add your own fields to any form. They show up in the add/edit form right away — no developer needed."
+      subtitle="Add your own fields to any form. They show up in the add/edit form right away."
       value={fields.map((f) => ({ ...f, label: f.label.trim() || "Untitled", options: f.type === "select" ? (f.options || []).map((o) => o.trim()).filter(Boolean) : undefined }))}
       dirty={dirty}
       actor={actor}
